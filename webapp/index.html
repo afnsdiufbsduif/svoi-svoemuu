@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Свой Своему</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700&family=Geologica:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #18181f;
+    --surface2: #22222c;
+    --border: rgba(255,255,255,0.07);
+    --accent: #c8f535;
+    --accent2: #7b5cff;
+    --text: #f0f0f0;
+    --muted: #7a7a8a;
+    --danger: #ff5c5c;
+    --success: #3ddc84;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Geologica', sans-serif; font-size: 15px; overflow-x: hidden; }
+  
+  /* ── Screens ── */
+  .screen { display: none; flex-direction: column; height: 100vh; overflow-y: auto; }
+  .screen.active { display: flex; }
+
+  /* ── Header ── */
+  .app-header {
+    padding: 16px 20px 12px;
+    display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(15,15,19,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .app-header h1 { font-family: 'Unbounded', sans-serif; font-size: 18px; font-weight: 700; }
+  .app-header .back-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--surface2); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text); font-size: 18px;
+  }
+  .header-logo { font-family: 'Unbounded', sans-serif; font-size: 13px; font-weight: 700; color: var(--accent); }
+
+  /* ── Bottom nav ── */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+    background: rgba(24,24,31,0.95); backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 6px 4px; cursor: pointer; transition: opacity .15s;
+  }
+  .nav-item .icon { font-size: 22px; }
+  .nav-item .label { font-size: 10px; color: var(--muted); font-weight: 500; transition: color .15s; }
+  .nav-item.active .label { color: var(--accent); }
+  .nav-item.active .icon { filter: drop-shadow(0 0 6px var(--accent)); }
+
+  /* ── Hero (Home) ── */
+  .hero {
+    padding: 28px 20px 20px;
+    background: linear-gradient(160deg, #1a1a28 0%, #0f0f13 60%);
+  }
+  .hero-greeting { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .hero-title { font-family: 'Unbounded', sans-serif; font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .hero-title span { color: var(--accent); }
+  .hero-sub { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  /* Search bar */
+  .search-bar {
+    margin: 16px 20px 0;
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 16px;
+  }
+  .search-bar input {
+    flex: 1; background: none; border: none; outline: none;
+    color: var(--text); font-family: 'Geologica', sans-serif; font-size: 15px;
+  }
+  .search-bar input::placeholder { color: var(--muted); }
+  .search-bar .icon { font-size: 18px; color: var(--muted); }
+
+  /* Section */
+  .section { padding: 20px 20px 0; }
+  .section-title {
+    font-family: 'Unbounded', sans-serif; font-size: 13px;
+    font-weight: 600; color: var(--muted); letter-spacing: .05em;
+    text-transform: uppercase; margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .section-title a { font-size: 12px; color: var(--accent); text-decoration: none; font-family: 'Geologica', sans-serif; text-transform: none; }
+
+  /* Category chips */
+  .cats-scroll { display: flex; gap: 10px; overflow-x: auto; padding: 0 20px 4px; scrollbar-width: none; }
+  .cats-scroll::-webkit-scrollbar { display: none; }
+  .cat-chip {
+    flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px; cursor: pointer;
+    transition: border-color .2s, transform .15s;
+    min-width: 80px;
+  }
+  .cat-chip:active { transform: scale(.96); }
+  .cat-chip.active { border-color: var(--accent); background: rgba(200,245,53,.07); }
+  .cat-chip .cat-icon { font-size: 24px; }
+  .cat-chip .cat-name { font-size: 11px; color: var(--muted); text-align: center; white-space: nowrap; font-weight: 500; }
+
+  /* Group header */
+  .group-header {
+    padding: 16px 20px 8px;
+    font-family: 'Unbounded', sans-serif; font-size: 11px;
+    color: var(--accent2); letter-spacing: .08em; text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  /* Master card */
+  .master-card {
+    margin: 0 20px 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; cursor: pointer;
+    transition: border-color .2s, transform .15s;
+    display: flex; gap: 14px; align-items: flex-start;
+  }
+  .master-card:active { transform: scale(.98); border-color: var(--accent); }
+  .master-avatar {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent2), #c026d3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0; font-weight: 600;
+  }
+  .master-info { flex: 1; min-width: 0; }
+  .master-name { font-weight: 500; font-size: 16px; margin-bottom: 3px; }
+  .master-cat { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .master-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 20px; font-weight: 500;
+  }
+  .badge-rating { background: rgba(200,245,53,.12); color: var(--accent); }
+  .badge-reviews { background: var(--surface2); color: var(--muted); }
+  .badge-new { background: rgba(123,92,255,.15); color: var(--accent2); }
+  .badge-price { background: var(--surface2); color: var(--text); }
+
+  /* Master profile */
+  .profile-hero {
+    padding: 28px 20px 20px;
+    background: linear-gradient(160deg, #1a1a28, #0f0f13);
+    display: flex; gap: 16px; align-items: flex-start;
+  }
+  .profile-avatar {
+    width: 72px; height: 72px; border-radius: 20px;
+    background: linear-gradient(135deg, var(--accent2), #c026d3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; flex-shrink: 0;
+  }
+  .profile-meta { flex: 1; }
+  .profile-name { font-family: 'Unbounded', sans-serif; font-size: 18px; font-weight: 700; }
+  .profile-cat { font-size: 13px; color: var(--muted); margin: 4px 0 8px; }
+  .profile-stats { display: flex; gap: 16px; }
+  .stat-item { text-align: center; }
+  .stat-val { font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 600; }
+  .stat-label { font-size: 11px; color: var(--muted); }
+
+  /* Services list */
+  .service-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .service-item:last-child { border-bottom: none; }
+  .service-title { font-weight: 500; font-size: 15px; }
+  .service-dur { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .service-price { font-family: 'Unbounded', sans-serif; font-size: 15px; color: var(--accent); font-weight: 600; }
+
+  /* Reviews */
+  .review-item { padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .review-item:last-child { border-bottom: none; }
+  .review-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .review-author { font-weight: 500; font-size: 14px; }
+  .review-stars { color: var(--accent); font-size: 13px; }
+  .review-text { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* Schedule */
+  .schedule-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .sched-day {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 10px 4px; border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: 10px; cursor: pointer; transition: all .15s;
+  }
+  .sched-day.on { background: rgba(200,245,53,.1); border-color: var(--accent); }
+  .sched-day .d-name { font-weight: 600; color: var(--muted); }
+  .sched-day.on .d-name { color: var(--accent); }
+  .sched-day .d-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
+  .sched-day.on .d-dot { background: var(--accent); }
+
+  /* Time slots */
+  .slots-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .slot-btn {
+    padding: 12px 6px; text-align: center; border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--border);
+    cursor: pointer; font-size: 14px; font-weight: 500;
+    transition: all .15s; color: var(--text);
+  }
+  .slot-btn:active, .slot-btn.selected { background: var(--accent); color: #111; border-color: var(--accent); }
+  .slot-btn.busy { opacity: .3; cursor: not-allowed; }
+
+  /* Date picker strip */
+  .date-strip { display: flex; gap: 8px; overflow-x: auto; padding: 0 20px 4px; scrollbar-width: none; }
+  .date-strip::-webkit-scrollbar { display: none; }
+  .date-btn {
+    flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 10px 14px; border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--border);
+    cursor: pointer; transition: all .15s;
+  }
+  .date-btn.selected { background: var(--accent); border-color: var(--accent); }
+  .date-btn.selected .d-weekday, .date-btn.selected .d-day { color: #111; }
+  .d-weekday { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .d-day { font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 700; }
+
+  /* CTA button */
+  .cta-btn {
+    width: 100%; padding: 16px; border-radius: var(--radius);
+    background: var(--accent); border: none; cursor: pointer;
+    font-family: 'Unbounded', sans-serif; font-size: 14px; font-weight: 700;
+    color: #111; transition: opacity .15s, transform .1s; margin-top: 8px;
+  }
+  .cta-btn:active { transform: scale(.98); opacity: .9; }
+  .cta-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .cta-btn.secondary {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  /* Booking card */
+  .booking-card {
+    margin: 0 20px 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; cursor: pointer;
+  }
+  .booking-card:active { transform: scale(.98); }
+  .booking-top { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .booking-datetime { font-family: 'Unbounded', sans-serif; font-size: 13px; font-weight: 600; }
+  .status-pill {
+    font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600;
+  }
+  .s-pending { background: rgba(250,200,50,.15); color: #fac832; }
+  .s-confirmed { background: rgba(61,220,132,.15); color: var(--success); }
+  .s-done { background: var(--surface2); color: var(--muted); }
+  .s-cancelled { background: rgba(255,92,92,.1); color: var(--danger); }
+  .booking-service { font-size: 14px; margin-bottom: 4px; }
+  .booking-master { font-size: 13px; color: var(--muted); }
+
+  /* Empty state */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 60px 20px; gap: 12px; text-align: center;
+  }
+  .empty-icon { font-size: 48px; opacity: .5; }
+  .empty-title { font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 600; }
+  .empty-sub { font-size: 14px; color: var(--muted); }
+
+  /* Input */
+  .input-group { margin-bottom: 16px; }
+  .input-label { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 6px; display: block; }
+  .input-field {
+    width: 100%; padding: 14px 16px; border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: 'Geologica', sans-serif; font-size: 15px;
+    outline: none; transition: border-color .2s;
+  }
+  .input-field:focus { border-color: var(--accent); }
+
+  /* Payment options */
+  .pay-opts { display: flex; gap: 10px; }
+  .pay-opt {
+    flex: 1; padding: 14px; border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--border);
+    cursor: pointer; text-align: center; transition: all .15s;
+  }
+  .pay-opt.selected { border-color: var(--accent); background: rgba(200,245,53,.07); }
+  .pay-opt .p-icon { font-size: 22px; margin-bottom: 4px; }
+  .pay-opt .p-label { font-size: 13px; font-weight: 500; }
+
+  /* Rating stars */
+  .stars-row { display: flex; gap: 8px; justify-content: center; }
+  .star-btn { font-size: 36px; cursor: pointer; opacity: .3; transition: opacity .15s, transform .1s; }
+  .star-btn.active { opacity: 1; }
+  .star-btn:active { transform: scale(1.2); }
+
+  /* Master cabinet summary cards */
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; padding: 0 20px 16px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 12px; text-align: center;
+  }
+  .stat-card .sc-val { font-family: 'Unbounded', sans-serif; font-size: 18px; font-weight: 700; color: var(--accent); }
+  .stat-card .sc-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Toggle */
+  .toggle-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 20px; background: var(--surface); border-radius: var(--radius);
+    margin: 0 20px 12px;
+  }
+  .toggle-label { font-size: 15px; font-weight: 500; }
+  .toggle-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .tgl { width: 48px; height: 28px; border-radius: 14px; background: var(--surface2); position: relative; cursor: pointer; transition: background .2s; border: 1px solid var(--border); }
+  .tgl.on { background: var(--accent); border-color: var(--accent); }
+  .tgl::after { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: transform .2s; }
+  .tgl.on::after { transform: translateX(20px); }
+
+  /* Bottom sheet padding */
+  .pb-nav { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+
+  /* Scrollable content area */
+  .scroll-area { flex: 1; overflow-y: auto; }
+
+  /* Divider */
+  .divider { height: 8px; background: var(--bg); }
+
+  /* Back + title header */
+  .sub-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(15,15,19,.95); backdrop-filter: blur(12px);
+  }
+  .sub-header .sh-title { font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 700; }
+
+  /* Form container */
+  .form-container { padding: 20px; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface2); color: var(--text); padding: 12px 20px;
+    border-radius: var(--radius-sm); font-size: 14px; opacity: 0;
+    transition: all .3s; z-index: 100; white-space: nowrap;
+    border: 1px solid var(--border); pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .accent-text { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- ════════════════════ HOME ════════════════════ -->
+<div id="screen-home" class="screen active">
+  <div class="scroll-area pb-nav">
+    <div class="hero">
+      <div class="hero-greeting">Привет 👋</div>
+      <div class="hero-title">Найди мастера<br><span>рядом с домом</span></div>
+      <div class="hero-sub">Все специалисты вашего города</div>
+    </div>
+
+    <div class="search-bar" style="margin:16px 20px 0;" onclick="focusSearch()">
+      <span class="icon">🔍</span>
+      <input id="search-input" placeholder="Поиск мастера или услуги…" oninput="onSearch(this.value)">
+    </div>
+
+    <div id="search-results" style="display:none;padding-top:12px;"></div>
+
+    <div id="home-content">
+      <div style="height:20px"></div>
+      <div class="section">
+        <div class="section-title">Категории</div>
+      </div>
+      <div class="cats-scroll" id="cats-scroll"></div>
+
+      <div style="height:20px"></div>
+      <div class="section">
+        <div class="section-title">Мастера <span id="cat-filter-label"></span>
+          <a href="#" onclick="clearCatFilter();return false;" id="clear-cat" style="display:none">Сбросить</a>
+        </div>
+      </div>
+      <div id="masters-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ MASTER PROFILE ════════════════════ -->
+<div id="screen-profile" class="screen">
+  <div class="sub-header">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <span class="sh-title" id="profile-header-name">Профиль</span>
+  </div>
+  <div class="scroll-area pb-nav" id="profile-content"></div>
+</div>
+
+<!-- ════════════════════ BOOKING FLOW ════════════════════ -->
+<div id="screen-book" class="screen">
+  <div class="sub-header">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <span class="sh-title">Запись</span>
+  </div>
+  <div class="scroll-area pb-nav">
+    <div class="form-container" id="booking-step-content"></div>
+  </div>
+</div>
+
+<!-- ════════════════════ MY BOOKINGS ════════════════════ -->
+<div id="screen-bookings" class="screen">
+  <div class="app-header">
+    <span class="header-logo">Свой Своему</span>
+    <span style="flex:1"></span>
+    <span style="font-size:13px;color:var(--muted)" id="booking-tab-label">Мои записи</span>
+  </div>
+  <div class="scroll-area pb-nav" id="bookings-content">
+    <div class="empty-state">
+      <div class="empty-icon">📋</div>
+      <div class="empty-title">Нет записей</div>
+      <div class="empty-sub">Найдите мастера и запишитесь</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ MASTER CABINET ════════════════════ -->
+<div id="screen-cabinet" class="screen">
+  <div class="app-header">
+    <span class="header-logo">Свой Своему</span>
+    <span style="flex:1"></span>
+    <span style="font-size:13px;color:var(--muted)">Кабинет</span>
+  </div>
+  <div class="scroll-area pb-nav" id="cabinet-content"></div>
+</div>
+
+<!-- ════════════════════ BOTTOM NAV ════════════════════ -->
+<nav class="bottom-nav">
+  <div class="nav-item active" id="nav-home" onclick="navTo('home')">
+    <span class="icon">🏠</span>
+    <span class="label">Главная</span>
+  </div>
+  <div class="nav-item" id="nav-bookings" onclick="navTo('bookings')">
+    <span class="icon">📋</span>
+    <span class="label">Записи</span>
+  </div>
+  <div class="nav-item" id="nav-cabinet" onclick="navTo('cabinet')">
+    <span class="icon">🛠</span>
+    <span class="label">Кабинет</span>
+  </div>
+  <div class="nav-item" id="nav-profile-nav" onclick="navTo('settings')">
+    <span class="icon">👤</span>
+    <span class="label">Профиль</span>
+  </div>
+</nav>
+
+<script>
+// ── Telegram WebApp init ──
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const userId = tg?.initDataUnsafe?.user?.id || 0;
+const userName = tg?.initDataUnsafe?.user?.first_name || 'Гость';
+
+// ── Config ──
+const CATEGORIES = {
+  manicure:      ['💅','Маникюр / Педикюр','Красота'],
+  hairdresser:   ['✂️','Парикмахер','Красота'],
+  makeup:        ['💄','Визажист','Красота'],
+  brows:         ['🪮','Брови / Ресницы','Красота'],
+  cosmetologist: ['🧴','Косметолог','Красота'],
+  wax:           ['🪒','Эпиляция / Шугаринг','Красота'],
+  tattoo:        ['🖊️','Татуировка / Пирсинг','Красота'],
+  massage:       ['💆','Массаж','Здоровье'],
+  psychologist:  ['🧠','Психолог','Здоровье'],
+  nutritionist:  ['🥗','Диетолог','Здоровье'],
+  nurse:         ['💉','Медсестра на дому','Здоровье'],
+  fitness:       ['🏋️','Фитнес-тренер','Здоровье'],
+  yoga:          ['🧘','Тренер по йоге','Здоровье'],
+  repair:        ['🔧','Ремонт квартиры','Дом'],
+  plumber:       ['🚿','Сантехник','Дом'],
+  electrician:   ['⚡','Электрик','Дом'],
+  carpenter:     ['🪚','Плотник / Столяр','Дом'],
+  painter:       ['🖌️','Маляр / Штукатур','Дом'],
+  tiler:         ['🧱','Плиточник','Дом'],
+  welder:        ['🔩','Сварщик','Дом'],
+  cleaner:       ['🧹','Уборка','Дом'],
+  furniture:     ['🛋️','Сборка мебели','Дом'],
+  windows:       ['🪟','Окна / Двери','Дом'],
+  autorepair:    ['🚗','Автосервис','Авто'],
+  autodetail:    ['🚙','Автомойка','Авто'],
+  tires:         ['🔄','Шиномонтаж','Авто'],
+  autoglass:     ['🪟','Автостекло','Авто'],
+  tutor_math:    ['📐','Репетитор математики','Образование'],
+  tutor_lang:    ['🌍','Репетитор иностранного','Образование'],
+  tutor_school:  ['📚','Репетитор','Образование'],
+  music:         ['🎸','Учитель музыки','Образование'],
+  dance:         ['💃','Танцы','Образование'],
+  driving:       ['🚦','Инструктор вождения','Образование'],
+  vet:           ['🐾','Ветеринар на дому','Животные'],
+  grooming:      ['🐩','Груминг','Животные'],
+  pet_walk:      ['🦮','Выгул собак','Животные'],
+  pet_sit:       ['🐈','Передержка питомцев','Животные'],
+  photo:         ['📷','Фотограф','Творчество'],
+  video:         ['🎬','Видеограф','Творчество'],
+  designer:      ['🎨','Дизайнер','Творчество'],
+  it:            ['💻','IT / Комп. мастер','Творчество'],
+  smm:           ['📱','SMM / Соцсети','Творчество'],
+  cook:          ['👨‍🍳','Повар / Кейтеринг','Еда'],
+  baker:         ['🎂','Кондитер / Торты','Еда'],
+  lawyer:        ['⚖️','Юрист','Прочее'],
+  accountant:    ['📊','Бухгалтер','Прочее'],
+  translator:    ['📝','Переводчик','Прочее'],
+  mover:         ['📦','Грузчики / Переезд','Прочее'],
+  tailor:        ['🧵','Швея / Ателье','Прочее'],
+  gardener:      ['🌿','Садовник','Прочее'],
+  childcare:     ['👶','Няня / Сиделка','Прочее'],
+};
+
+const WEEKDAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const WEEKDAY_KEYS = ['mon','tue','wed','thu','fri','sat','sun'];
+const STATUS_LABELS = { pending:'Ожидает', confirmed:'Подтверждено', done:'Выполнено', cancelled:'Отменено' };
+const STATUS_CLASSES = { pending:'s-pending', confirmed:'s-confirmed', done:'s-done', cancelled:'s-cancelled' };
+
+// ── API helpers ──
+const API = '/api';
+async function api(path, data) {
+  const opts = data
+    ? { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({user_id:userId,...data}) }
+    : { method:'GET' };
+  const r = await fetch(API+path, opts);
+  return r.json();
+}
+
+// ── Demo data (shown when no backend) ──
+const DEMO_MASTERS = [
+  { user_id:1, name:'Анна Смирнова', category:'manicure', about:'Мастер маникюра с опытом 7 лет', phone:'+7 900 111 22 33', payment:'Наличными / Переводом', is_active:1, avg_rating:4.9, review_count:42 },
+  { user_id:2, name:'Ольга Петрова', category:'hairdresser', about:'Стрижки, окрашивание, укладки', phone:'+7 900 222 33 44', payment:'Наличными', is_active:1, avg_rating:4.7, review_count:31 },
+  { user_id:3, name:'Дмитрий Козлов', category:'massage', about:'Лечебный и расслабляющий массаж', phone:'+7 900 333 44 55', payment:'Наличными', is_active:1, avg_rating:5.0, review_count:18 },
+  { user_id:4, name:'Иван Волков', category:'plumber', about:'Сантехника, водопровод, отопление', phone:'+7 900 444 55 66', payment:'Наличными', is_active:1, avg_rating:4.8, review_count:27 },
+  { user_id:5, name:'Марина Лисова', category:'tutor_math', about:'Репетитор по математике, ЕГЭ/ОГЭ', phone:'+7 900 555 66 77', payment:'Переводом', is_active:1, avg_rating:4.9, review_count:15 },
+  { user_id:6, name:'Алексей Громов', category:'electrician', about:'Электромонтаж, замена проводки', phone:'+7 900 666 77 88', payment:'Наличными', is_active:1, avg_rating:4.6, review_count:22 },
+  { user_id:7, name:'Светлана Иванова', category:'makeup', about:'Свадебный и вечерний макияж', phone:'+7 900 777 88 99', payment:'Наличными / Переводом', is_active:1, avg_rating:5.0, review_count:9 },
+  { user_id:8, name:'Наталья Орлова', category:'baker', about:'Торты на заказ, капкейки', phone:'+7 900 888 99 00', payment:'Переводом', is_active:1, avg_rating:4.8, review_count:36 },
+];
+const DEMO_SERVICES = {
+  1:[{id:1,title:'Маникюр классический',duration:60,price:800},{id:2,title:'Маникюр + покрытие гель-лак',duration:90,price:1400},{id:3,title:'Педикюр',duration:75,price:1200}],
+  2:[{id:4,title:'Стрижка женская',duration:60,price:700},{id:5,title:'Окрашивание',duration:180,price:2500},{id:6,title:'Укладка',duration:45,price:500}],
+  3:[{id:7,title:'Общий массаж',duration:60,price:1500},{id:8,title:'Массаж спины',duration:40,price:900}],
+  4:[{id:9,title:'Устранение засора',duration:60,price:1000},{id:10,title:'Замена смесителя',duration:90,price:2000}],
+  5:[{id:11,title:'Урок математики',duration:60,price:600},{id:12,title:'Подготовка к ЕГЭ',duration:90,price:900}],
+  6:[{id:13,title:'Замена розеток / выключателей',duration:60,price:1200},{id:14,title:'Прокладка кабеля',duration:120,price:3000}],
+  7:[{id:15,title:'Дневной макияж',duration:60,price:1500},{id:16,title:'Свадебный макияж',duration:120,price:3500}],
+  8:[{id:17,title:'Торт на заказ (кг)',duration:0,price:1800},{id:18,title:'Капкейки (6 шт)',duration:0,price:600}],
+};
+const DEMO_REVIEWS = {
+  1:[{client_name:'Катя',rating:5,comment:'Анна — лучший мастер! Очень аккуратно, быстро и красиво.'},{client_name:'Лена',rating:5,comment:'Уже хожу третий год, всегда довольна результатом.'}],
+  3:[{client_name:'Сергей',rating:5,comment:'Дмитрий настоящий профессионал, руки золотые!'},{client_name:'Ирина',rating:5,comment:'После массажа ощущение как новая. Рекомендую всем!'}],
+};
+
+// ── State ──
+let currentScreen = 'home';
+let screenStack = ['home'];
+let selectedCat = null;
+let bookingData = {};
+let bookingStep = 0;
+let selectedMaster = null;
+let selectedDate = null;
+let selectedTime = null;
+let selectedService = null;
+let selectedPayment = null;
+
+// ── Navigation ──
+function navTo(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+screen)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('nav-'+screen)?.classList.add('active');
+  currentScreen = screen;
+  screenStack = [screen];
+  if (screen === 'bookings') loadBookings();
+  if (screen === 'cabinet') loadCabinet();
+  if (screen === 'home') renderHome();
+}
+
+function goToScreen(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+screen)?.classList.add('active');
+  screenStack.push(screen);
+  currentScreen = screen;
+}
+
+function goBack() {
+  screenStack.pop();
+  const prev = screenStack[screenStack.length-1] || 'home';
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+prev)?.classList.add('active');
+  currentScreen = prev;
+}
+
+// ── Toast ──
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── HOME ──
+function renderHome() {
+  renderCats();
+  renderMastersList(null);
+}
+
+function renderCats() {
+  const groups = {};
+  Object.entries(CATEGORIES).forEach(([k,[icon,name,group]]) => {
+    if (!groups[group]) groups[group] = [];
+    groups[group].push({k,icon,name});
+  });
+  const el = document.getElementById('cats-scroll');
+  el.innerHTML = '';
+  Object.entries(groups).forEach(([group, cats]) => {
+    cats.forEach(({k,icon,name}) => {
+      const d = document.createElement('div');
+      d.className = 'cat-chip' + (selectedCat===k?' active':'');
+      d.innerHTML = `<span class="cat-icon">${icon}</span><span class="cat-name">${name}</span>`;
+      d.onclick = () => filterByCat(k);
+      el.appendChild(d);
+    });
+  });
+}
+
+function filterByCat(cat) {
+  selectedCat = selectedCat === cat ? null : cat;
+  renderCats();
+  const label = selectedCat ? CATEGORIES[selectedCat][1] : '';
+  document.getElementById('cat-filter-label').textContent = selectedCat ? `— ${label}` : '';
+  document.getElementById('clear-cat').style.display = selectedCat ? 'inline' : 'none';
+  renderMastersList(selectedCat);
+}
+
+function clearCatFilter() { filterByCat(null); }
+
+function renderMastersList(cat) {
+  const masters = cat ? DEMO_MASTERS.filter(m => m.category === cat) : DEMO_MASTERS;
+  const el = document.getElementById('masters-list');
+  if (!masters.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">😔</div><div class="empty-title">Мастеров пока нет</div><div class="empty-sub">В этой категории никто ещё не зарегистрирован</div></div>`;
+    return;
+  }
+  // Group by category
+  const groups = {};
+  masters.forEach(m => {
+    const [,, group] = CATEGORIES[m.category] || ['','','Прочее'];
+    if (!groups[group]) groups[group] = [];
+    groups[group].push(m);
+  });
+  let html = '';
+  Object.entries(groups).forEach(([group, ms]) => {
+    if (!cat) html += `<div class="group-header">${group}</div>`;
+    ms.forEach(m => { html += masterCardHtml(m); });
+  });
+  el.innerHTML = html;
+}
+
+function masterCardHtml(m) {
+  const [icon, catName] = CATEGORIES[m.category] || ['👤','—'];
+  const initials = m.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const ratingBadge = m.avg_rating
+    ? `<span class="badge badge-rating">⭐ ${m.avg_rating}</span><span class="badge badge-reviews">${m.review_count} отз.</span>`
+    : `<span class="badge badge-new">Новый</span>`;
+  return `
+  <div class="master-card" onclick="openMaster(${m.user_id})">
+    <div class="master-avatar">${initials}</div>
+    <div class="master-info">
+      <div class="master-name">${m.name}</div>
+      <div class="master-cat">${icon} ${catName}</div>
+      <div class="master-meta">${ratingBadge}</div>
+    </div>
+  </div>`;
+}
+
+// ── SEARCH ──
+function onSearch(q) {
+  const sr = document.getElementById('search-results');
+  const hc = document.getElementById('home-content');
+  if (!q.trim()) { sr.style.display='none'; hc.style.display=''; return; }
+  sr.style.display=''; hc.style.display='none';
+  const lq = q.toLowerCase();
+  const results = DEMO_MASTERS.filter(m => {
+    const [,catName] = CATEGORIES[m.category]||[];
+    return m.name.toLowerCase().includes(lq) || (catName||'').toLowerCase().includes(lq);
+  });
+  if (!results.length) {
+    sr.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">Ничего не найдено</div></div>`;
+    return;
+  }
+  sr.innerHTML = results.map(masterCardHtml).join('');
+}
+
+// ── MASTER PROFILE ──
+function openMaster(uid) {
+  const master = DEMO_MASTERS.find(m => m.user_id === uid);
+  if (!master) return;
+  selectedMaster = master;
+  document.getElementById('profile-header-name').textContent = master.name;
+  const services = DEMO_SERVICES[uid] || [];
+  const reviews = DEMO_REVIEWS[uid] || [];
+  const [icon, catName] = CATEGORIES[master.category] || ['👤','—'];
+  const initials = master.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const avgR = master.avg_rating || null;
+  const stars = avgR ? '⭐'.repeat(Math.round(avgR)) : '—';
+
+  const svcHtml = services.map(s => `
+    <div class="service-item" onclick="startBooking(${uid},${s.id})">
+      <div>
+        <div class="service-title">${s.title}</div>
+        <div class="service-dur">⏱ ${s.duration ? s.duration+' мин' : 'по договорённости'}</div>
+      </div>
+      <div>
+        <div class="service-price">${s.price.toLocaleString()} ₽</div>
+      </div>
+    </div>`).join('');
+
+  const revHtml = reviews.map(r => `
+    <div class="review-item">
+      <div class="review-header">
+        <span class="review-author">${r.client_name}</span>
+        <span class="review-stars">${'⭐'.repeat(r.rating)}</span>
+      </div>
+      <div class="review-text">${r.comment}</div>
+    </div>`).join('') || '<div style="padding:16px 0;color:var(--muted);font-size:14px">Отзывов пока нет</div>';
+
+  document.getElementById('profile-content').innerHTML = `
+    <div class="profile-hero">
+      <div class="profile-avatar">${initials}</div>
+      <div class="profile-meta">
+        <div class="profile-name">${master.name}</div>
+        <div class="profile-cat">${icon} ${catName}</div>
+        <div class="profile-stats">
+          <div class="stat-item"><div class="stat-val">${avgR||'—'}</div><div class="stat-label">Рейтинг</div></div>
+          <div class="stat-item"><div class="stat-val">${master.review_count}</div><div class="stat-label">Отзывов</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div style="padding:4px 0 8px;font-size:14px;color:var(--muted);line-height:1.6">${master.about||''}</div>
+      <div style="font-size:13px;margin-bottom:4px">📞 ${master.phone}</div>
+      <div style="font-size:13px;color:var(--muted)">💳 ${master.payment}</div>
+    </div>
+    <div class="divider"></div>
+    <div class="section"><div class="section-title">Услуги</div>${svcHtml}</div>
+    <div class="divider"></div>
+    <div class="section" style="padding-bottom:20px"><div class="section-title">Отзывы</div>${revHtml}</div>
+    <div style="padding:0 20px 20px">
+      <button class="cta-btn" onclick="startBooking(${uid},null)">Записаться</button>
+    </div>
+  `;
+  goToScreen('profile');
+}
+
+// ── BOOKING FLOW ──
+let bookingMasterId, bookingServiceId, bookingDate, bookingTime, bookingPhone, bookingPayment;
+
+function startBooking(masterId, serviceId) {
+  bookingMasterId = masterId;
+  bookingServiceId = serviceId;
+  bookingStep = serviceId ? 1 : 0;
+  renderBookingStep();
+  goToScreen('book');
+}
+
+function renderBookingStep() {
+  const services = DEMO_SERVICES[bookingMasterId] || [];
+  const master = DEMO_MASTERS.find(m => m.user_id === bookingMasterId);
+  const el = document.getElementById('booking-step-content');
+
+  if (bookingStep === 0) {
+    // Choose service
+    el.innerHTML = `
+      <div style="margin-bottom:20px">
+        <div class="section-title" style="margin-bottom:12px">Выберите услугу</div>
+        ${services.map(s=>`
+          <div class="service-item" style="cursor:pointer" onclick="selectService(${s.id})">
+            <div><div class="service-title">${s.title}</div><div class="service-dur">⏱ ${s.duration} мин</div></div>
+            <div class="service-price">${s.price.toLocaleString()} ₽</div>
+          </div>`).join('')}
+      </div>`;
+    return;
+  }
+
+  if (bookingStep === 1) {
+    // Choose date
+    const dates = getNext14Days();
+    const dateHtml = dates.map(d => `
+      <div class="date-btn ${bookingDate===d.iso?'selected':''}" onclick="selectDate('${d.iso}')">
+        <span class="d-weekday">${d.wd}</span>
+        <span class="d-day">${d.day}</span>
+      </div>`).join('');
+    const slots = bookingDate ? generateSlots() : [];
+    el.innerHTML = `
+      <div class="section-title" style="margin-bottom:12px">Выберите дату</div>
+      <div class="date-strip">${dateHtml}</div>
+      ${bookingDate ? `
+        <div class="section-title" style="margin:20px 0 12px">Выберите время</div>
+        <div class="slots-grid">${slots.map(s=>`
+          <div class="slot-btn ${bookingTime===s?'selected':''}" onclick="selectTime('${s}')">${s}</div>`).join('')}
+        </div>` : ''}
+      <button class="cta-btn" style="margin-top:24px" onclick="bookingNext()" ${(!bookingDate||!bookingTime)?'disabled':''}>Далее →</button>
+    `;
+    return;
+  }
+
+  if (bookingStep === 2) {
+    // Phone + payment
+    el.innerHTML = `
+      <div class="section-title" style="margin-bottom:16px">Контакт и оплата</div>
+      <div class="input-group">
+        <label class="input-label">Ваш номер телефона</label>
+        <input class="input-field" id="book-phone" type="tel" placeholder="+7 900 000 00 00" value="${bookingPhone||''}">
+      </div>
+      <div class="input-group">
+        <label class="input-label">Способ оплаты</label>
+        <div class="pay-opts">
+          <div class="pay-opt ${bookingPayment==='Наличными'?'selected':''}" onclick="selectPayment('Наличными')">
+            <div class="p-icon">💵</div><div class="p-label">Наличными</div>
+          </div>
+          <div class="pay-opt ${bookingPayment==='Переводом'?'selected':''}" onclick="selectPayment('Переводом')">
+            <div class="p-icon">💳</div><div class="p-label">Переводом</div>
+          </div>
+        </div>
+      </div>
+      <button class="cta-btn" onclick="bookingNext()">Подтвердить запись ✓</button>
+    `;
+    return;
+  }
+
+  if (bookingStep === 3) {
+    // Confirmation
+    const svc = (DEMO_SERVICES[bookingMasterId]||[]).find(s=>s.id===bookingServiceId);
+    el.innerHTML = `
+      <div style="text-align:center;padding:32px 0 24px">
+        <div style="font-size:56px">✅</div>
+        <div style="font-family:'Unbounded',sans-serif;font-size:20px;font-weight:700;margin:16px 0 8px">Готово!</div>
+        <div style="color:var(--muted);font-size:14px">Ожидайте подтверждения от мастера</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px">
+        <div style="font-weight:500;font-size:16px;margin-bottom:12px">${master?.name}</div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--muted)">
+          <div>💼 ${svc?.title||'—'}</div>
+          <div>📅 ${bookingDate}  🕐 ${bookingTime}</div>
+          <div>💰 ${svc?.price?.toLocaleString()||'—'} ₽ (${bookingPayment})</div>
+          <div>📞 ${master?.phone||'—'}</div>
+        </div>
+      </div>
+      <button class="cta-btn secondary" onclick="navTo('bookings')">Мои записи</button>
+    `;
+    // Save demo booking
+    const nb = {
+      id: Date.now(), master_id: bookingMasterId, master_name: master?.name,
+      service_title: svc?.title, service_price: svc?.price,
+      date: bookingDate, time: bookingTime, payment: bookingPayment, status: 'pending'
+    };
+    let bk = JSON.parse(localStorage.getItem('demo_bookings')||'[]');
+    bk.unshift(nb); localStorage.setItem('demo_bookings', JSON.stringify(bk));
+  }
+}
+
+function selectService(id) { bookingServiceId = id; bookingStep = 1; renderBookingStep(); }
+function selectDate(d) { bookingDate = d; bookingTime = null; renderBookingStep(); }
+function selectTime(t) { bookingTime = t; renderBookingStep(); }
+function selectPayment(p) { bookingPayment = p; renderBookingStep(); }
+
+function bookingNext() {
+  if (bookingStep === 1) { bookingStep = 2; renderBookingStep(); return; }
+  if (bookingStep === 2) {
+    const ph = document.getElementById('book-phone')?.value;
+    if (!ph) { toast('Введите номер телефона'); return; }
+    if (!bookingPayment) { toast('Выберите способ оплаты'); return; }
+    bookingPhone = ph; bookingStep = 3; renderBookingStep(); return;
+  }
+}
+
+function getNext14Days() {
+  const days = [];
+  const wds = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+  for (let i=1; i<=14; i++) {
+    const d = new Date(); d.setDate(d.getDate()+i);
+    const iso = d.toISOString().slice(0,10);
+    days.push({ iso, day: d.getDate(), wd: wds[d.getDay()] });
+  }
+  return days;
+}
+
+function generateSlots() {
+  const slots = [];
+  for (let h=9; h<19; h++) {
+    slots.push(`${String(h).padStart(2,'0')}:00`);
+    slots.push(`${String(h).padStart(2,'0')}:30`);
+  }
+  return slots;
+}
+
+// ── MY BOOKINGS ──
+function loadBookings() {
+  const bk = JSON.parse(localStorage.getItem('demo_bookings')||'[]');
+  const el = document.getElementById('bookings-content');
+  if (!bk.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">Нет записей</div><div class="empty-sub">Найдите мастера и запишитесь</div></div>`;
+    return;
+  }
+  el.innerHTML = bk.map(b => `
+    <div class="booking-card" style="margin-top:${bk.indexOf(b)===0?'12px':'0'}">
+      <div class="booking-top">
+        <div class="booking-datetime">📅 ${b.date} · ${b.time}</div>
+        <div class="status-pill ${STATUS_CLASSES[b.status]||'s-pending'}">${STATUS_LABELS[b.status]||'Ожидает'}</div>
+      </div>
+      <div class="booking-service">${b.service_title||'—'} · ${(b.service_price||0).toLocaleString()} ₽</div>
+      <div class="booking-master">${b.master_name||'—'} · ${b.payment||''}</div>
+    </div>`).join('');
+}
+
+// ── MASTER CABINET ──
+function loadCabinet() {
+  const el = document.getElementById('cabinet-content');
+  el.innerHTML = `
+    <div style="padding:24px 20px 0">
+      <div style="font-family:'Unbounded',sans-serif;font-size:20px;font-weight:700">Кабинет</div>
+      <div style="font-size:14px;color:var(--muted);margin-top:4px">${userName}</div>
+    </div>
+    <div class="stats-row" style="margin-top:16px">
+      <div class="stat-card"><div class="sc-val">12</div><div class="sc-label">Записей</div></div>
+      <div class="stat-card"><div class="sc-val">3</div><div class="sc-label">Ждут</div></div>
+      <div class="stat-card"><div class="sc-val">18 400 ₽</div><div class="sc-label">Заработано</div></div>
+    </div>
+    <div class="toggle-row">
+      <div><div class="toggle-label">Принимаю записи</div><div class="toggle-sub">Вы видны в поиске</div></div>
+      <div class="tgl on" id="active-toggle" onclick="toggleActive()"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">Управление</div>
+    </div>
+    ${cabinetMenuItems()}
+    <div style="height:20px"></div>
+  `;
+}
+
+function cabinetMenuItems() {
+  const items = [
+    ['📝','Мои услуги','Добавить, изменить, удалить','openCabinetSection("services")'],
+    ['📅','Расписание','Рабочие дни и часы','openCabinetSection("schedule")'],
+    ['📬','Входящие записи','Подтвердить или отклонить','openCabinetSection("incoming")'],
+    ['🏁','История','Выполненные работы','openCabinetSection("history")'],
+    ['⚙️','Настройки профиля','Имя, телефон, о себе','openCabinetSection("settings")'],
+  ];
+  return items.map(([icon,title,sub,cb]) => `
+    <div style="display:flex;align-items:center;gap:14px;padding:14px 20px;cursor:pointer;border-bottom:1px solid var(--border)" onclick="${cb}">
+      <div style="font-size:24px;width:36px;text-align:center">${icon}</div>
+      <div style="flex:1"><div style="font-weight:500">${title}</div><div style="font-size:12px;color:var(--muted)">${sub}</div></div>
+      <div style="color:var(--muted);font-size:18px">›</div>
+    </div>`).join('');
+}
+
+function toggleActive() {
+  const t = document.getElementById('active-toggle');
+  t.classList.toggle('on');
+  toast(t.classList.contains('on') ? '🟢 Вы снова принимаете записи' : '🔴 Приём записей приостановлен');
+}
+
+function openCabinetSection(section) {
+  toast('Раздел «'+{services:'Услуги',schedule:'Расписание',incoming:'Записи',history:'История',settings:'Настройки'}[section]+'»');
+}
+
+// ── INIT ──
+document.addEventListener('DOMContentLoaded', () => {
+  renderHome();
+  document.getElementById('booking-tab-label').textContent = 'Мои записи';
+  document.getElementById('nav-profile-nav').querySelector('.icon').textContent = '👤';
+});
+</script>
+</body>
+</html>
